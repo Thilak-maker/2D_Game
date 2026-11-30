@@ -44,6 +44,7 @@
     activeValve: null,
     activeWheel: null,
     valveHistory: [],
+    lastClickAt: 0,
     completedTerritories: []
   };
 
@@ -291,6 +292,9 @@
   canvas.addEventListener("mouseleave", () => { state.hoveredNode = null; });
   canvas.addEventListener("click", (event) => {
     if (state.phase !== "playing") return;
+    const now = performance.now();
+    if (now - state.lastClickAt < 120) return;
+    state.lastClickAt = now;
     const point = canvasPoint(event);
     if (selectWheel(point)) return;
     if (selectValve(point)) return;
@@ -300,6 +304,7 @@
 
   window.addEventListener("keydown", (event) => {
     if (state.phase !== "playing") return;
+    if (event.repeat) return;
     const key = event.key.toLowerCase();
     if (key === "escape") cancelPath();
     if (key === "r") resetPuzzle();
