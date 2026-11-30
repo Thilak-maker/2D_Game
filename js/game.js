@@ -25,10 +25,11 @@
     progress: document.getElementById("hud-progress")
   };
 
+  const grid = new CRYO_GRID.Grid(CRYO_CONFIG.grid);
+  grid.setFractures(CRYO_CONFIG.grid.fractures);
+
   const state = {
-    phase: "loading",
-    running: false,
-    menuVisible: true,
+    phase: "menu",
     elapsed: 0,
     lastTimestamp: 0,
     soundEnabled: true,
@@ -36,16 +37,20 @@
     currentArea: 0,
     targetArea: CRYO_CONFIG.grid.targetArea,
     empRemaining: 0,
-    lockedSwitch: null
+    lockedSwitch: null,
+    selectedNode: null,
+    hoveredNode: null,
+    path: [],
+    activeValve: null,
+    activeWheel: null,
+    completedTerritories: []
   };
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
     const scale = Math.min(rect.width / CRYO_CONFIG.canvasWidth, rect.height / CRYO_CONFIG.canvasHeight);
-    const displayWidth = CRYO_CONFIG.canvasWidth * scale;
-    const displayHeight = CRYO_CONFIG.canvasHeight * scale;
-    canvas.style.width = displayWidth + "px";
-    canvas.style.height = displayHeight + "px";
+    canvas.style.width = (CRYO_CONFIG.canvasWidth * scale) + "px";
+    canvas.style.height = (CRYO_CONFIG.canvasHeight * scale) + "px";
   }
 
   function showModal(title, content) {
@@ -63,8 +68,6 @@
 
   function startGame() {
     state.phase = "playing";
-    state.running = true;
-    state.menuVisible = false;
     ui.menu.hidden = true;
     ui.hud.classList.add("visible");
     showMessage("PLANIMETER LINK ESTABLISHED");
@@ -72,10 +75,22 @@
 
   function returnToMenu() {
     state.phase = "menu";
-    state.running = false;
-    state.menuVisible = true;
     ui.menu.hidden = false;
     ui.hud.classList.remove("visible");
+  }
+
+  function resetPuzzle() {
+    state.path = [];
+    state.selectedNode = null;
+    state.activeValve = null;
+    state.activeWheel = null;
+    state.currentArea = 0;
+    state.completedTerritories = [];
+    grid.resetTerritory();
+    grid.setFractures(CRYO_CONFIG.grid.fractures);
+    ui.switchName.textContent = "--";
+    updateHud();
+    showMessage("BOUNDARY RESET");
   }
 
   function update(deltaSeconds) {
@@ -85,19 +100,65 @@
       state.empRemaining = Math.max(0, state.empRemaining - deltaSeconds);
       ui.emp.textContent = "LOCKED " + state.empRemaining.toFixed(1) + "s";
       ui.emp.className = "status-active";
+      if (state.empRemaining === 0) ui.switchName.textContent = "--";
     } else {
       ui.emp.textContent = "READY";
       ui.emp.className = "status-ready";
     }
   }
 
-  function drawBackgroundPlaceholder() {
-    CRYO_ENVIRONMENT.drawStorageFrame(context, canvas.width, canvas.height, state.elapsed);
-    CRYO_ENVIRONMENT.drawParticles(context);
+  function drawValves(context) {
+    for (const valve of CRYO_CONFIG.grid.valves) {
+      const node = grid.getNode(valve.col, valve.row);
+      if (!node) continue;
+      context.save();
+      context.translate(node.x, node.y);
+      context.strokeStyle = state.activeValve === valve.id ? "#dffaff" : "#62e7ff";
+      context.fillStyle = "rgba(31, 102, 119, 0.92)";
+      context.lineWidth = 3;
+      context.beginPath();
+      context.arc(0, 0, 17, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.beginPath();
+      context.moveTo(-8, 0);
+      context.lineTo(8, 0);
+      context.moveTo(0, -8);
+      context.lineTo(0, 8);
+      context.stroke();
+      context.restore();
+    }
+  }
+
+  function drawWheels(context) {
+    for (const wheel of CRYO_CONFIG.grid.wheels) {
+      const node = grid.getNode(wheel.col, wheel.row);
+      if (!node) continue;
+      context.save();
+      context.translate(node.x, node.y);
+      context.strokeStyle = state.activeWheel === wheel.id ? "#dffaff" : "#62e7ff";
+      context.lineWidth = state.activeWheel === wheel.id ? 5 : 3;
+      context.beginPath();
+      context.arc(0, 0, 21, 0, Math.PI * 2);
+      context.stroke();
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
+        context.beginPath();
+        context.moveTo(Math.cos(angle) * 8, Math.sin(angle) * 8);
+        context.lineTo(Math.cos(angle) * 18, Math.sin(angle) * 18);
+        context.stroke();
+      }
+      context.restore();
+    }
   }
 
   function render() {
-    drawBackgroundPlaceholder();
+    CRYO_ENVIRONMENT.drawStorageFrame(context, canvas.width, canvas.height, state.elapsed);
+    CRYO_ENVIRONMENT.drawParticles(context);
+    if (state.phase === "playing") {
+      grid.draw(context, state.elapsed, state.hoveredNode, state.path);
+      drawValves(context);
+      drawWheels(context);
+    }
   }
 
   function frame(timestamp) {
@@ -113,8 +174,80 @@
     ui.area.textContent = String(state.currentArea);
     ui.target.textContent = String(state.targetArea);
     ui.level.textContent = String(state.level).padStart(2, "0");
-    ui.progress.style.width = state.targetArea ? Math.min(100, state.currentArea / state.targetArea * 100) + "%" : "0%";
+    ui.progress.style.width = state.targetArea
+      ? Math.min(100, state.currentArea / state.targetArea * 100) + "%"
+      : "0%";
   }
+
+  function canvasPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left) * canvas.width / rect.width,
+      y: (event.clientY - rect.top) * canvas.height / rect.height
+    };
+  }
+
+  function isAdjacent(a, b) {
+    return Math.abs(a.col - b.col) + Math.abs(a.row - b.row) === 1;
+  }
+
+  function selectGridNode(node) {
+    if (!node) return;
+    state.selectedNode = node;
+    if (state.path.length === 0) {
+      state.path.push(node);
+      showMessage("TRACING FROM " + node.col + ":" + node.row);
+      return;
+    }
+    const last = state.path[state.path.length - 1];
+    if (!isAdjacent(last, node)) {
+      showMessage("INVALID CONNECTION — MOVE ONE NODE");
+      return;
+    }
+    if (state.path.some((item) => item.col === node.col && item.row === node.row)) {
+      showMessage("DUPLICATE NODE — CONTINUE OR CANCEL");
+      return;
+    }
+    state.path.push(node);
+  }
+
+  function cancelPath() {
+    state.path = [];
+    state.selectedNode = null;
+    showMessage("TRACE CANCELLED");
+  }
+
+  canvas.addEventListener("mousemove", (event) => {
+    if (state.phase !== "playing") return;
+    const point = canvasPoint(event);
+    state.hoveredNode = grid.nodeFromCanvasPoint(point.x, point.y, 24);
+  });
+
+  canvas.addEventListener("mouseleave", () => { state.hoveredNode = null; });
+  canvas.addEventListener("click", (event) => {
+    if (state.phase !== "playing") return;
+    const point = canvasPoint(event);
+    const node = grid.nodeFromCanvasPoint(point.x, point.y, 24);
+    selectGridNode(node);
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (state.phase !== "playing") return;
+    const key = event.key.toLowerCase();
+    if (key === "escape") cancelPath();
+    if (key === "r") resetPuzzle();
+    if (key === "enter" && state.selectedNode) selectGridNode(state.selectedNode);
+    if (key === "w" || key === "a" || key === "s" || key === "d") {
+      const origin = state.selectedNode || state.hoveredNode || grid.getNode(0, 0);
+      const col = origin.col + (key === "d" ? 1 : key === "a" ? -1 : 0);
+      const row = origin.row + (key === "s" ? 1 : key === "w" ? -1 : 0);
+      const node = grid.getNode(col, row);
+      if (node) {
+        state.selectedNode = node;
+        state.hoveredNode = node;
+      }
+    }
+  });
 
   ui.start.addEventListener("click", startGame);
   ui.menuButton.addEventListener("click", returnToMenu);
@@ -122,15 +255,17 @@
     state.soundEnabled = !state.soundEnabled;
     ui.sound.textContent = "SOUND: " + (state.soundEnabled ? "ON" : "OFF");
   });
-  ui.instructions.addEventListener("click", () => showModal("INSTRUCTIONS", "<p>Select boundary wheels and trace adjacent grid nodes. Close the boundary and enclose exactly <strong>24 cells</strong> while avoiding fracture obstacles.</p><p>Use mouse selection or the keyboard controls shown below.</p>"));
-  ui.settings.addEventListener("click", () => showModal("SETTINGS", "<p>Use the sound control in the top-right corner. The interface scales automatically for responsive Windows and browser displays.</p>"));
-  ui.levelButton.addEventListener("click", () => showModal("LEVEL SELECT", "<p>Level 01 — Cryogenic Vault<br><strong>Target area: 24 cells</strong></p>"));
+  ui.instructions.addEventListener("click", () => showModal("INSTRUCTIONS",
+    "<p>Select a boundary wheel or valve, trace adjacent grid nodes, and close the cyan boundary.</p>" +
+    "<p>Enclose exactly <strong>24 cells</strong>. Avoid amber fracture cracks. EMP pulses temporarily lock the newest switch.</p>"));
+  ui.settings.addEventListener("click", () => showModal("SETTINGS",
+    "<p>Mouse: select nodes and wheels.<br>Keyboard: WASD moves the selected node, Enter confirms, Escape cancels, R resets.</p>"));
+  ui.levelButton.addEventListener("click", () => showModal("LEVEL SELECT",
+    "<p>Level 01 — Cryogenic Vault<br><strong>Target area: 24 cells</strong></p>"));
   ui.modalClose.addEventListener("click", () => { ui.modal.hidden = true; });
   ui.modal.addEventListener("click", (event) => { if (event.target === ui.modal) ui.modal.hidden = true; });
   window.addEventListener("resize", resizeCanvas);
 
-  ui.target.textContent = String(state.targetArea);
-  state.phase = "menu";
   CRYO_ENVIRONMENT.init(canvas.width, canvas.height);
   resizeCanvas();
   updateHud();
