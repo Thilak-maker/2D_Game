@@ -71,6 +71,7 @@
 
   function update(deltaSeconds) {
     state.elapsed += deltaSeconds;
+    CRYO_ENVIRONMENT.update(deltaSeconds, canvas.width, canvas.height);
     if (state.empRemaining > 0) {
       state.empRemaining = Math.max(0, state.empRemaining - deltaSeconds);
       ui.emp.textContent = "LOCKED " + state.empRemaining.toFixed(1) + "s";
@@ -82,13 +83,8 @@
   }
 
   function drawBackgroundPlaceholder() {
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    const gradient = context.createRadialGradient(960, 150, 20, 960, 150, 700);
-    gradient.addColorStop(0, "#12384a");
-    gradient.addColorStop(0.6, "#071722");
-    gradient.addColorStop(1, "#020710");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, canvas.width, canvas.height);
+    CRYO_ENVIRONMENT.drawStorageFrame(context, canvas.width, canvas.height, state.elapsed);
+    CRYO_ENVIRONMENT.drawParticles(context);
   }
 
   function render() {
@@ -125,6 +121,7 @@
 
   ui.target.textContent = String(state.targetArea);
   state.phase = "menu";
+  CRYO_ENVIRONMENT.init(canvas.width, canvas.height);
   resizeCanvas();
   updateHud();
   window.requestAnimationFrame(frame);

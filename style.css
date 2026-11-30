@@ -60,6 +60,16 @@ button { color: inherit; font: inherit; }
 #game-stage { position: relative; min-height: 0; overflow: hidden; }
 #game-canvas { width: 100%; height: 100%; display: block; }
 
+.vault-scanline {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(150, 226, 238, 0.018) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 50% 46%, transparent 0 52%, rgba(0, 8, 14, 0.58) 100%);
+}
+
 .panel {
   position: absolute;
   z-index: 3;
