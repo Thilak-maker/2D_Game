@@ -88,6 +88,8 @@
     state.currentArea = 0;
     state.completedTerritories = [];
     state.valveHistory = [];
+    state.empRemaining = 0;
+    state.lockedSwitch = null;
     grid.resetTerritory();
     grid.setFractures(CRYO_CONFIG.grid.fractures);
     ui.switchName.textContent = "--";
@@ -234,6 +236,26 @@
     return false;
   }
 
+  function selectWheel(point) {
+    for (const wheel of CRYO_CONFIG.grid.wheels) {
+      const node = grid.getNode(wheel.col, wheel.row);
+      if (node && Math.hypot(node.x - point.x, node.y - point.y) <= 28) {
+        if (state.lockedSwitch === wheel.id && state.empRemaining > 0) {
+          showMessage(wheel.id + " LOCKED BY EMP");
+          return true;
+        }
+        state.activeWheel = wheel.id;
+        state.lockedSwitch = wheel.id;
+        state.empRemaining = CRYO_CONFIG.emp.durationSeconds;
+        ui.switchName.textContent = wheel.id;
+        showMessage(wheel.id + " WHEEL ENGAGED");
+        selectGridNode(node);
+        return true;
+      }
+    }
+    return false;
+  }
+
   canvas.addEventListener("mousemove", (event) => {
     if (state.phase !== "playing") return;
     const point = canvasPoint(event);
@@ -244,6 +266,7 @@
   canvas.addEventListener("click", (event) => {
     if (state.phase !== "playing") return;
     const point = canvasPoint(event);
+    if (selectWheel(point)) return;
     if (selectValve(point)) return;
     const node = grid.nodeFromCanvasPoint(point.x, point.y, 24);
     selectGridNode(node);
