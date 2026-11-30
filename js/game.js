@@ -306,12 +306,21 @@
     state.completedTerritories.push(enclosedKeys);
     state.path = [];
     state.selectedNode = null;
-    updateArea();
+    updateArea(true);
   }
 
-  function updateArea() {
+  function updateArea(validateTarget) {
     state.currentArea = grid.cells.filter((cell) => cell.enclosed && !cell.fracture).length;
     updateHud();
+    if (validateTarget) {
+      if (state.currentArea === state.targetArea) {
+        showMessage("TARGET ACHIEVED — EXACT AREA " + state.targetArea);
+      } else if (state.currentArea < state.targetArea) {
+        showMessage("AREA " + state.currentArea + " / " + state.targetArea + " — ENCLOSE MORE");
+      } else {
+        showMessage("AREA EXCEEDS TARGET — RESET REQUIRED");
+      }
+    }
   }
 
   function selectValve(point) {
