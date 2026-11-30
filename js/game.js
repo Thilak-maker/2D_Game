@@ -43,6 +43,7 @@
     path: [],
     activeValve: null,
     activeWheel: null,
+    valveHistory: [],
     completedTerritories: []
   };
 
@@ -86,6 +87,7 @@
     state.activeWheel = null;
     state.currentArea = 0;
     state.completedTerritories = [];
+    state.valveHistory = [];
     grid.resetTerritory();
     grid.setFractures(CRYO_CONFIG.grid.fractures);
     ui.switchName.textContent = "--";
@@ -217,6 +219,21 @@
     showMessage("TRACE CANCELLED");
   }
 
+  function selectValve(point) {
+    for (const valve of CRYO_CONFIG.grid.valves) {
+      const node = grid.getNode(valve.col, valve.row);
+      if (node && Math.hypot(node.x - point.x, node.y - point.y) <= 24) {
+        state.activeValve = valve.id;
+        state.valveHistory.push(valve.id);
+        ui.switchName.textContent = valve.id;
+        showMessage(valve.id + " PLANIMETER ACTIVE");
+        selectGridNode(node);
+        return true;
+      }
+    }
+    return false;
+  }
+
   canvas.addEventListener("mousemove", (event) => {
     if (state.phase !== "playing") return;
     const point = canvasPoint(event);
@@ -227,6 +244,7 @@
   canvas.addEventListener("click", (event) => {
     if (state.phase !== "playing") return;
     const point = canvasPoint(event);
+    if (selectValve(point)) return;
     const node = grid.nodeFromCanvasPoint(point.x, point.y, 24);
     selectGridNode(node);
   });
