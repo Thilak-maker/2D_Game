@@ -195,6 +195,23 @@
     return Math.abs(a.col - b.col) + Math.abs(a.row - b.row) === 1;
   }
 
+  function segmentCrossesFracture(a, b) {
+    if (a.row === b.row) {
+      const col = Math.min(a.col, b.col);
+      const row = a.row;
+      for (const fracture of CRYO_CONFIG.grid.fractures) {
+        if ((row - 1 === fracture.row || row === fracture.row) && fracture.col === col) return true;
+      }
+    } else {
+      const col = a.col;
+      const row = Math.min(a.row, b.row);
+      for (const fracture of CRYO_CONFIG.grid.fractures) {
+        if ((col - 1 === fracture.col || col === fracture.col) && fracture.row === row) return true;
+      }
+    }
+    return false;
+  }
+
   function selectGridNode(node) {
     if (!node) return;
     state.selectedNode = node;
@@ -206,6 +223,15 @@
     const last = state.path[state.path.length - 1];
     if (!isAdjacent(last, node)) {
       showMessage("INVALID CONNECTION — MOVE ONE NODE");
+      return;
+    }
+    if (segmentCrossesFracture(last, node)) {
+      showMessage("BRITTLE FRACTURE — PATH BLOCKED");
+      return;
+    }
+    if (state.path.length >= 4 && node.col === state.path[0].col && node.row === state.path[0].row) {
+      state.path.push(node);
+      showMessage("CLOSED BOUNDARY — ENTER TO ENCLOSE");
       return;
     }
     if (state.path.some((item) => item.col === node.col && item.row === node.row)) {
