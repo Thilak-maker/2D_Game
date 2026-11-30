@@ -248,6 +248,72 @@
     showMessage("TRACE CANCELLED");
   }
 
+  function isClosedBoundary() {
+    if (state.path.length < 5) return false;
+    const first = state.path[0];
+    const last = state.path[state.path.length - 1];
+    return first.col === last.col && first.row === last.row;
+  }
+
+  function pointInPolygon(x, y, polygon) {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const xi = polygon[i].col;
+      const yi = polygon[i].row;
+      const xj = polygon[j].col;
+      const yj = polygon[j].row;
+      const intersects = ((yi > y) !== (yj > y)) &&
+        (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+      if (intersects) inside = !inside;
+    }
+    return inside;
+  }
+
+  function confirmBoundary() {
+    if (!isClosedBoundary()) {
+      showMessage("BOUNDARY INCOMPLETE");
+      return;
+    }
+
+    const polygon = state.path[state.path.length - 1].col === state.path[0].col &&
+      state.path[state.path.length - 1].row === state.path[0].row
+      ? state.path.slice(0, -1)
+      : state.path;
+    const enclosedKeys = [];
+
+    for (const cell of grid.cells) {
+      if (cell.fracture) continue;
+      const centerX = cell.col + 0.5;
+      const centerY = cell.row + 0.5;
+      if (pointInPolygon(centerX, centerY, polygon)) enclosedKeys.push(cell.col + ":" + cell.row);
+    }
+
+    let newlyEnclosed = 0;
+    for (const key of enclosedKeys) {
+      const parts = key.split(":");
+      const cell = grid.getCell(Number(parts[0]), Number(parts[1]));
+      if (cell && !cell.enclosed) {
+        cell.enclosed = true;
+        newlyEnclosed += 1;
+      }
+    }
+
+    if (newlyEnclosed === 0) {
+      showMessage("TERRITORY ALREADY CONTAINED");
+      return;
+    }
+
+    state.completedTerritories.push(enclosedKeys);
+    state.path = [];
+    state.selectedNode = null;
+    updateArea();
+  }
+
+  function updateArea() {
+    state.currentArea = grid.cells.filter((cell) => cell.enclosed && !cell.fracture).length;
+    updateHud();
+  }
+
   function selectValve(point) {
     for (const valve of CRYO_CONFIG.grid.valves) {
       const node = grid.getNode(valve.col, valve.row);
@@ -308,7 +374,7 @@
     const key = event.key.toLowerCase();
     if (key === "escape") cancelPath();
     if (key === "r") resetPuzzle();
-    if (key === "enter" && state.selectedNode) selectGridNode(state.selectedNode);
+    if (key === "enter") confirmBoundary();
     if (key === "w" || key === "a" || key === "s" || key === "d") {
       const origin = state.selectedNode || state.hoveredNode || grid.getNode(0, 0);
       const col = origin.col + (key === "d" ? 1 : key === "a" ? -1 : 0);
