@@ -126,8 +126,9 @@ window.CRYO_GRID = (function () {
       }
 
       if (path.length > 0) {
+        const pulse = 4.5 + 1.5 * Math.sin(elapsed * 5);
         context.strokeStyle = "#62e7ff";
-        context.lineWidth = 5;
+        context.lineWidth = pulse;
         context.lineJoin = "round";
         context.shadowBlur = 14;
         context.shadowColor = "#62e7ff";

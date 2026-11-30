@@ -161,6 +161,20 @@
     CRYO_ENVIRONMENT.drawParticles(context);
     if (state.phase === "playing") {
       grid.draw(context, state.elapsed, state.hoveredNode, state.path);
+      if (state.currentArea === state.targetArea) {
+        context.save();
+        context.strokeStyle = "rgba(191, 248, 255, 0.75)";
+        context.lineWidth = 3;
+        context.setLineDash([12, 10]);
+        context.lineDashOffset = -state.elapsed * 40;
+        context.strokeRect(
+          grid.originX - 28,
+          grid.originY - 28,
+          grid.columns * grid.cellSize + 56,
+          grid.rows * grid.cellSize + 56
+        );
+        context.restore();
+      }
       drawValves(context);
       drawWheels(context);
     }
