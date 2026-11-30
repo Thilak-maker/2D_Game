@@ -295,6 +295,15 @@
       : state.path;
     const enclosedKeys = [];
 
+    const fractureConflict = grid.cells.some((cell) => {
+      if (!cell.fracture) return false;
+      return pointInPolygon(cell.col + 0.5, cell.row + 0.5, polygon);
+    });
+    if (fractureConflict) {
+      showMessage("FRACTURE ENCOMPASSMENT — TRACE OUTSIDE CRACKS");
+      return;
+    }
+
     for (const cell of grid.cells) {
       if (cell.fracture) continue;
       const centerX = cell.col + 0.5;
