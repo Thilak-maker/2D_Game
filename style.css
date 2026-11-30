@@ -154,6 +154,17 @@ button { color: inherit; font: inherit; }
 }
 kbd { color: var(--cyan); margin-right: 5px; }
 
+.footer-button {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: #94d3df;
+  padding: 5px 12px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
 .modal {
   position: fixed;
   z-index: 20;

@@ -11,6 +11,7 @@
     levelButton: document.getElementById("level-button"),
     instructions: document.getElementById("instructions-button"),
     settings: document.getElementById("settings-button"),
+    menuButton: document.getElementById("menu-button"),
     modal: document.getElementById("modal"),
     modalTitle: document.getElementById("modal-title"),
     modalContent: document.getElementById("modal-content"),
@@ -69,6 +70,14 @@
     showMessage("PLANIMETER LINK ESTABLISHED");
   }
 
+  function returnToMenu() {
+    state.phase = "menu";
+    state.running = false;
+    state.menuVisible = true;
+    ui.menu.hidden = false;
+    ui.hud.classList.remove("visible");
+  }
+
   function update(deltaSeconds) {
     state.elapsed += deltaSeconds;
     CRYO_ENVIRONMENT.update(deltaSeconds, canvas.width, canvas.height);
@@ -108,6 +117,7 @@
   }
 
   ui.start.addEventListener("click", startGame);
+  ui.menuButton.addEventListener("click", returnToMenu);
   ui.sound.addEventListener("click", () => {
     state.soundEnabled = !state.soundEnabled;
     ui.sound.textContent = "SOUND: " + (state.soundEnabled ? "ON" : "OFF");
