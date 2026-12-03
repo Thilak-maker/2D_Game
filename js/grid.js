@@ -148,7 +148,10 @@ window.CRYO_GRID = (function () {
 
       if (path.length > 0) {
         const pulse = 4.5 + 1.5 * Math.sin(elapsed * 5);
-        context.strokeStyle = "#62e7ff";
+        const closed = path.length > 2 &&
+          path[0].col === path[path.length - 1].col &&
+          path[0].row === path[path.length - 1].row;
+        context.strokeStyle = closed ? "#dffaff" : "#62e7ff";
         context.lineWidth = pulse;
         context.lineJoin = "round";
         context.shadowBlur = 14;
@@ -157,6 +160,12 @@ window.CRYO_GRID = (function () {
         context.moveTo(path[0].x, path[0].y);
         for (let i = 1; i < path.length; i += 1) context.lineTo(path[i].x, path[i].y);
         context.stroke();
+        if (closed) {
+          context.fillStyle = "#dffaff";
+          context.beginPath();
+          context.arc(path[0].x, path[0].y, 6, 0, Math.PI * 2);
+          context.fill();
+        }
         context.shadowBlur = 0;
       }
 

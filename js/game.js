@@ -265,8 +265,12 @@
 
   function selectGridNode(node) {
     if (!node) return false;
-    state.selectedNode = node;
+    if (isClosedBoundary()) {
+      showMessage("BOUNDARY CLOSED — ENTER TO ENCLOSE");
+      return false;
+    }
     if (state.path.length === 0) {
+      state.selectedNode = node;
       state.path.push(node);
       showMessage("TRACING FROM " + node.col + ":" + node.row);
       return true;
@@ -281,6 +285,7 @@
       return false;
     }
     if (state.path.length >= 4 && node.col === state.path[0].col && node.row === state.path[0].row) {
+      state.selectedNode = node;
       state.path.push(node);
       showMessage("CLOSED BOUNDARY — ENTER TO ENCLOSE");
       return true;
@@ -289,6 +294,7 @@
       showMessage("DUPLICATE NODE — CONTINUE OR CANCEL");
       return false;
     }
+    state.selectedNode = node;
     state.path.push(node);
     return true;
   }
@@ -388,6 +394,7 @@
       const node = grid.getNode(valve.col, valve.row);
       if (node && Math.hypot(node.x - point.x, node.y - point.y) <= 24) {
         if (!selectGridNode(node)) return true;
+        if (isClosedBoundary()) return true;
         state.activeValve = valve.id;
         state.valveHistory.push(valve.id);
         ui.switchName.textContent = valve.id;
