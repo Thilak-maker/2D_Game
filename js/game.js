@@ -7,7 +7,7 @@
     const error = document.createElement("p");
     error.className = "fatal-error";
     error.setAttribute("role", "alert");
-    error.textContent = "Cryogenic Vault requires a browser with 2D canvas support.";
+    error.textContent = "Cryo Planimeter requires a browser with 2D canvas support.";
     canvas.replaceWith(error);
     return;
   }
@@ -514,7 +514,7 @@
   ui.settings.addEventListener("click", () => showModal("SETTINGS",
     "<p>Mouse: select nodes and wheels.<br>Keyboard: WASD or arrow keys trace adjacent nodes, Enter confirms, Escape cancels, R resets.</p>"));
   ui.levelButton.addEventListener("click", () => showModal("LEVEL SELECT",
-    "<p>Level 01 — Cryogenic Vault<br><strong>Target area: 24 cells</strong></p>"));
+    "<p>Level 01 — Cryo Planimeter<br><strong>Target area: 24 cells</strong></p>"));
   ui.modalClose.addEventListener("click", closeModal);
   ui.modal.addEventListener("click", (event) => { if (event.target === ui.modal) closeModal(); });
   window.addEventListener("resize", resizeCanvas);
