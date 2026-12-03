@@ -33,6 +33,7 @@
     switchName: document.getElementById("hud-switch"),
     progress: document.getElementById("hud-progress")
   };
+  let modalTrigger = null;
 
   const grid = new CRYO_GRID.Grid(CRYO_CONFIG.grid);
   grid.setFractures(CRYO_CONFIG.grid.fractures);
@@ -65,9 +66,17 @@
   }
 
   function showModal(title, content) {
+    modalTrigger = document.activeElement;
     ui.modalTitle.textContent = title;
     ui.modalContent.innerHTML = content;
     ui.modal.hidden = false;
+    ui.modalClose.focus();
+  }
+
+  function closeModal() {
+    ui.modal.hidden = true;
+    if (modalTrigger && modalTrigger.isConnected) modalTrigger.focus();
+    modalTrigger = null;
   }
 
   function showMessage(text, duration = 1800) {
@@ -410,6 +419,13 @@
   });
 
   window.addEventListener("keydown", (event) => {
+    if (!ui.modal.hidden) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeModal();
+      }
+      return;
+    }
     if (state.phase !== "playing") return;
     if (event.repeat) return;
     const key = event.key.toLowerCase();
@@ -441,8 +457,8 @@
     "<p>Mouse: select nodes and wheels.<br>Keyboard: WASD moves the selected node, Enter confirms, Escape cancels, R resets.</p>"));
   ui.levelButton.addEventListener("click", () => showModal("LEVEL SELECT",
     "<p>Level 01 — Cryogenic Vault<br><strong>Target area: 24 cells</strong></p>"));
-  ui.modalClose.addEventListener("click", () => { ui.modal.hidden = true; });
-  ui.modal.addEventListener("click", (event) => { if (event.target === ui.modal) ui.modal.hidden = true; });
+  ui.modalClose.addEventListener("click", closeModal);
+  ui.modal.addEventListener("click", (event) => { if (event.target === ui.modal) closeModal(); });
   window.addEventListener("resize", resizeCanvas);
 
   CRYO_ENVIRONMENT.init(canvas.width, canvas.height);
