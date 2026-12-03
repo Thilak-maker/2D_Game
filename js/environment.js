@@ -75,6 +75,30 @@ window.CRYO_ENVIRONMENT = (function () {
     context.lineTo(width, height - 126);
     context.stroke();
 
+    context.save();
+    context.lineWidth = 1;
+    for (let index = 0; index < 8; index += 1) {
+      const x = index * width / 7;
+      const drift = Math.sin(elapsed * 0.35 + index) * 5;
+      context.strokeStyle = "rgba(151, 231, 244, 0.08)";
+      context.beginPath();
+      context.moveTo(x, height - 4);
+      context.lineTo(x + 24 + drift, height - 34);
+      context.lineTo(x + 12 + drift, height - 57);
+      context.moveTo(x + 24 + drift, height - 34);
+      context.lineTo(x + 43 + drift, height - 46);
+      context.moveTo(x + 12 + drift, height - 57);
+      context.lineTo(x + 2 + drift, height - 72);
+      context.stroke();
+    }
+
+    const floorGlow = context.createLinearGradient(0, height - 126, 0, height);
+    floorGlow.addColorStop(0, "rgba(91, 196, 218, 0)");
+    floorGlow.addColorStop(1, "rgba(91, 196, 218, 0.12)");
+    context.fillStyle = floorGlow;
+    context.fillRect(0, height - 126, width, 126);
+    context.restore();
+
     const pulse = 0.55 + 0.35 * Math.sin(elapsed * 1.8);
     context.shadowBlur = 24;
     context.shadowColor = "rgba(98, 231, 255, 0.7)";
