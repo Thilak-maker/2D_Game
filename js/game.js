@@ -354,22 +354,25 @@
       if (pointInPolygon(centerX, centerY, polygon)) enclosedKeys.push(cell.col + ":" + cell.row);
     }
 
-    let newlyEnclosed = 0;
-    for (const key of enclosedKeys) {
-      const parts = key.split(":");
-      const cell = grid.getCell(Number(parts[0]), Number(parts[1]));
-      if (cell && !cell.enclosed) {
-        cell.enclosed = true;
-        newlyEnclosed += 1;
-      }
-    }
+    const newCells = enclosedKeys
+      .map((key) => {
+        const [col, row] = key.split(":").map(Number);
+        return grid.getCell(col, row);
+      })
+      .filter((cell) => cell && !cell.enclosed);
 
-    if (newlyEnclosed === 0) {
+    if (newCells.length === 0) {
       showMessage("TERRITORY ALREADY CONTAINED");
       return;
     }
 
-    state.completedTerritories.push(enclosedKeys);
+    if (state.currentArea + newCells.length > state.targetArea) {
+      showMessage("AREA EXCEEDS TARGET — TRACE A SMALLER TERRITORY");
+      return;
+    }
+
+    for (const cell of newCells) cell.enclosed = true;
+    state.completedTerritories.push(newCells.map((cell) => cell.col + ":" + cell.row));
     state.path = [];
     state.selectedNode = null;
     updateArea(true);
