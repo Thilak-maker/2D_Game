@@ -59,7 +59,8 @@
   };
 
   function resizeCanvas() {
-    const rect = canvas.getBoundingClientRect();
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const scale = Math.min(rect.width / CRYO_CONFIG.canvasWidth, rect.height / CRYO_CONFIG.canvasHeight);
     canvas.style.width = (CRYO_CONFIG.canvasWidth * scale) + "px";
     canvas.style.height = (CRYO_CONFIG.canvasHeight * scale) + "px";
