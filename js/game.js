@@ -326,6 +326,16 @@
     return inside;
   }
 
+  function exactGridArea(polygon) {
+    let twiceArea = 0;
+    for (let index = 0; index < polygon.length; index += 1) {
+      const current = polygon[index];
+      const next = polygon[(index + 1) % polygon.length];
+      twiceArea += current.col * next.row - next.col * current.row;
+    }
+    return Math.abs(twiceArea) / 2;
+  }
+
   function confirmBoundary() {
     if (!isClosedBoundary()) {
       showMessage("BOUNDARY INCOMPLETE");
@@ -352,6 +362,12 @@
       const centerX = cell.col + 0.5;
       const centerY = cell.row + 0.5;
       if (pointInPolygon(centerX, centerY, polygon)) enclosedKeys.push(cell.col + ":" + cell.row);
+    }
+
+    const boundaryArea = exactGridArea(polygon);
+    if (!Number.isInteger(boundaryArea) || boundaryArea !== enclosedKeys.length) {
+      showMessage("GRID AREA VALIDATION FAILED");
+      return;
     }
 
     const newCells = enclosedKeys
