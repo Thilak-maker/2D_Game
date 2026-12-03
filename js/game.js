@@ -3,6 +3,15 @@
 
   const canvas = document.getElementById("game-canvas");
   const context = canvas.getContext("2d");
+  if (!context) {
+    const error = document.createElement("p");
+    error.className = "fatal-error";
+    error.setAttribute("role", "alert");
+    error.textContent = "Cryogenic Vault requires a browser with 2D canvas support.";
+    canvas.replaceWith(error);
+    return;
+  }
+
   const ui = {
     menu: document.getElementById("main-menu"),
     hud: document.getElementById("hud"),

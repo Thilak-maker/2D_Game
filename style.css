@@ -59,6 +59,16 @@ button { color: inherit; font: inherit; }
 
 #game-stage { position: relative; min-height: 0; overflow: hidden; }
 #game-canvas { width: 100%; height: 100%; display: block; }
+.fatal-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  color: var(--ice);
+  text-align: center;
+}
 
 .vault-scanline {
   position: absolute;
