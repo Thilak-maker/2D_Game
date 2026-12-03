@@ -151,6 +151,14 @@
       context.moveTo(0, -8);
       context.lineTo(0, 8);
       context.stroke();
+      if (state.activeValve === valve.id) {
+        const pulseRadius = 25 + Math.sin(state.elapsed * 5) * 3;
+        context.strokeStyle = "rgba(98, 231, 255, 0.52)";
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.arc(0, 0, pulseRadius, 0, Math.PI * 2);
+        context.stroke();
+      }
       context.restore();
     }
   }
@@ -248,32 +256,33 @@
   }
 
   function selectGridNode(node) {
-    if (!node) return;
+    if (!node) return false;
     state.selectedNode = node;
     if (state.path.length === 0) {
       state.path.push(node);
       showMessage("TRACING FROM " + node.col + ":" + node.row);
-      return;
+      return true;
     }
     const last = state.path[state.path.length - 1];
     if (!isAdjacent(last, node)) {
       showMessage("INVALID CONNECTION — MOVE ONE NODE");
-      return;
+      return false;
     }
     if (segmentCrossesFracture(last, node)) {
       showMessage("BRITTLE FRACTURE — PATH BLOCKED");
-      return;
+      return false;
     }
     if (state.path.length >= 4 && node.col === state.path[0].col && node.row === state.path[0].row) {
       state.path.push(node);
       showMessage("CLOSED BOUNDARY — ENTER TO ENCLOSE");
-      return;
+      return true;
     }
     if (state.path.some((item) => item.col === node.col && item.row === node.row)) {
       showMessage("DUPLICATE NODE — CONTINUE OR CANCEL");
-      return;
+      return false;
     }
     state.path.push(node);
+    return true;
   }
 
   function cancelPath() {
@@ -370,11 +379,11 @@
     for (const valve of CRYO_CONFIG.grid.valves) {
       const node = grid.getNode(valve.col, valve.row);
       if (node && Math.hypot(node.x - point.x, node.y - point.y) <= 24) {
+        if (!selectGridNode(node)) return true;
         state.activeValve = valve.id;
         state.valveHistory.push(valve.id);
         ui.switchName.textContent = valve.id;
         showMessage(valve.id + " PLANIMETER ACTIVE");
-        selectGridNode(node);
         return true;
       }
     }
