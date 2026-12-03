@@ -83,18 +83,39 @@ window.CRYO_GRID = (function () {
       }
     }
 
-    draw(context, elapsed, selectedNode, path) {
+    draw(context, elapsed, selectedNode, path, hoveredCell) {
       context.save();
 
       context.fillStyle = "rgba(3, 14, 23, 0.88)";
       context.fillRect(this.originX - 18, this.originY - 18,
         this.columns * this.cellSize + 36, this.rows * this.cellSize + 36);
 
+      context.font = "10px Segoe UI, Arial, sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "bottom";
+      context.fillStyle = "rgba(151, 221, 234, 0.72)";
+      for (let col = 0; col < this.columns; col += 1) {
+        context.fillText(String(col + 1).padStart(2, "0"),
+          this.originX + (col + 0.5) * this.cellSize, this.originY - 21);
+      }
+
+      context.textAlign = "right";
+      context.textBaseline = "middle";
+      for (let row = 0; row < this.rows; row += 1) {
+        context.fillText(String.fromCharCode(65 + row),
+          this.originX - 23, this.originY + (row + 0.5) * this.cellSize);
+      }
+
       for (const cell of this.cells) {
         const x = this.originX + cell.col * this.cellSize;
         const y = this.originY + cell.row * this.cellSize;
         context.fillStyle = cell.enclosed ? "rgba(95, 205, 220, 0.24)" : "rgba(12, 38, 50, 0.58)";
         context.fillRect(x + 1, y + 1, this.cellSize - 2, this.cellSize - 2);
+
+        if (hoveredCell === cell && !cell.fracture) {
+          context.fillStyle = "rgba(98, 231, 255, 0.13)";
+          context.fillRect(x + 2, y + 2, this.cellSize - 4, this.cellSize - 4);
+        }
 
         context.strokeStyle = "rgba(132, 219, 235, 0.16)";
         context.lineWidth = 1;

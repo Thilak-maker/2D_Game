@@ -50,6 +50,7 @@
     lockedSwitch: null,
     selectedNode: null,
     hoveredNode: null,
+    hoveredCell: null,
     path: [],
     activeValve: null,
     activeWheel: null,
@@ -179,7 +180,7 @@
     CRYO_ENVIRONMENT.drawStorageFrame(context, canvas.width, canvas.height, state.elapsed);
     CRYO_ENVIRONMENT.drawParticles(context);
     if (state.phase === "playing") {
-      grid.draw(context, state.elapsed, state.hoveredNode, state.path);
+      grid.draw(context, state.elapsed, state.hoveredNode, state.path, state.hoveredCell);
       if (state.currentArea === state.targetArea) {
         context.save();
         context.strokeStyle = "rgba(191, 248, 255, 0.75)";
@@ -404,9 +405,13 @@
     if (state.phase !== "playing") return;
     const point = canvasPoint(event);
     state.hoveredNode = grid.nodeFromCanvasPoint(point.x, point.y, 24);
+    state.hoveredCell = grid.cellFromCanvasPoint(point.x, point.y);
   });
 
-  canvas.addEventListener("mouseleave", () => { state.hoveredNode = null; });
+  canvas.addEventListener("mouseleave", () => {
+    state.hoveredNode = null;
+    state.hoveredCell = null;
+  });
   canvas.addEventListener("click", (event) => {
     if (state.phase !== "playing") return;
     const now = performance.now();
