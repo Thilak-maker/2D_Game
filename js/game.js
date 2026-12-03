@@ -457,19 +457,28 @@
       return;
     }
     if (state.phase !== "playing") return;
-    if (event.repeat) return;
     const key = event.key.toLowerCase();
+    if (event.repeat && ["escape", "r", "enter"].includes(key)) return;
     if (key === "escape") cancelPath();
     if (key === "r") resetPuzzle();
     if (key === "enter") confirmBoundary();
-    if (key === "w" || key === "a" || key === "s" || key === "d") {
-      const origin = state.selectedNode || state.hoveredNode || grid.getNode(0, 0);
-      const col = origin.col + (key === "d" ? 1 : key === "a" ? -1 : 0);
-      const row = origin.row + (key === "s" ? 1 : key === "w" ? -1 : 0);
-      const node = grid.getNode(col, row);
-      if (node) {
-        state.selectedNode = node;
-        state.hoveredNode = node;
+    const movement = {
+      w: [0, -1], arrowup: [0, -1],
+      a: [-1, 0], arrowleft: [-1, 0],
+      s: [0, 1], arrowdown: [0, 1],
+      d: [1, 0], arrowright: [1, 0]
+    }[key];
+    if (movement) {
+      event.preventDefault();
+      const origin = state.path[state.path.length - 1] ||
+        state.selectedNode || state.hoveredNode || grid.getNode(0, 0);
+      const next = grid.getNode(origin.col + movement[0], origin.row + movement[1]);
+      if (next) {
+        if (state.path.length === 0) selectGridNode(origin);
+        state.hoveredNode = next;
+        selectGridNode(next);
+      } else {
+        showMessage("GRID EDGE — NO NODE");
       }
     }
   });
@@ -484,7 +493,7 @@
     "<p>Select a boundary wheel or valve, trace adjacent grid nodes, and close the cyan boundary.</p>" +
     "<p>Enclose exactly <strong>24 cells</strong>. Avoid amber fracture cracks. EMP pulses temporarily lock the newest switch.</p>"));
   ui.settings.addEventListener("click", () => showModal("SETTINGS",
-    "<p>Mouse: select nodes and wheels.<br>Keyboard: WASD moves the selected node, Enter confirms, Escape cancels, R resets.</p>"));
+    "<p>Mouse: select nodes and wheels.<br>Keyboard: WASD or arrow keys trace adjacent nodes, Enter confirms, Escape cancels, R resets.</p>"));
   ui.levelButton.addEventListener("click", () => showModal("LEVEL SELECT",
     "<p>Level 01 — Cryogenic Vault<br><strong>Target area: 24 cells</strong></p>"));
   ui.modalClose.addEventListener("click", closeModal);
