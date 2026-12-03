@@ -174,6 +174,11 @@ window.CRYO_GRID = (function () {
 
     drawFracture(context, x, y) {
       context.save();
+      context.strokeStyle = "rgba(241, 198, 109, 0.42)";
+      context.lineWidth = 1;
+      context.setLineDash([4, 4]);
+      context.strokeRect(x + 3, y + 3, this.cellSize - 6, this.cellSize - 6);
+      context.setLineDash([]);
       context.strokeStyle = "rgba(241, 198, 109, 0.78)";
       context.lineWidth = 2;
       context.beginPath();
