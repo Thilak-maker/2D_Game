@@ -169,11 +169,19 @@
       if (!node) continue;
       context.save();
       context.translate(node.x, node.y);
-      context.strokeStyle = state.activeWheel === wheel.id ? "#dffaff" : "#62e7ff";
-      context.lineWidth = state.activeWheel === wheel.id ? 5 : 3;
+      const isLocked = state.lockedSwitch === wheel.id && state.empRemaining > 0;
+      context.strokeStyle = isLocked ? "#f1c66d" : state.activeWheel === wheel.id ? "#dffaff" : "#62e7ff";
+      context.lineWidth = state.activeWheel === wheel.id || isLocked ? 5 : 3;
       context.beginPath();
       context.arc(0, 0, 21, 0, Math.PI * 2);
       context.stroke();
+      if (isLocked) {
+        context.globalAlpha = 0.55;
+        context.beginPath();
+        context.arc(0, 0, 27 + Math.sin(state.elapsed * 6) * 2, 0, Math.PI * 2);
+        context.stroke();
+        context.globalAlpha = 1;
+      }
       for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
         context.beginPath();
         context.moveTo(Math.cos(angle) * 8, Math.sin(angle) * 8);
@@ -398,12 +406,12 @@
           showMessage(wheel.id + " LOCKED BY EMP");
           return true;
         }
+        if (!selectGridNode(node)) return true;
         state.activeWheel = wheel.id;
         state.lockedSwitch = wheel.id;
         state.empRemaining = CRYO_CONFIG.emp.durationSeconds;
         ui.switchName.textContent = wheel.id;
         showMessage(wheel.id + " WHEEL ENGAGED");
-        selectGridNode(node);
         return true;
       }
     }
